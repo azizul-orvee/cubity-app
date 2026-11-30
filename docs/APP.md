@@ -171,6 +171,8 @@ The Prisma pool uses up to 5 connections per server instance (`src/lib/db.ts`) s
 
 A GitHub Action (`.github/workflows/db-backup.yml`) copies the whole Neon database every night at 3:00 AM Sylhet time. It only reads; it never changes data. Each copy is a `pg_dump` file named `cubity-YYYY-MM-DD.dump`, kept for 90 days on that run's page under **GitHub → Actions → Database backup**. It is not in the code or the commit history. **Run workflow** on that page makes a copy on demand.
 
+GitHub switches off scheduled workflows after 60 days without a commit, so the workflow also runs a small `keepalive` job each night that switches itself back on. If the backup ever shows as disabled anyway, open that page and press **Enable workflow** (or run `gh workflow enable db-backup.yml`).
+
 It needs the repo secret `DATABASE_URL_UNPOOLED` (the direct Neon URL, host without `-pooler`). The repo must stay private, because anyone who can see Actions can download the files.
 
 To restore, download a copy and load it into a **new** Neon branch or database, never straight over the live one:
@@ -284,6 +286,8 @@ An invoice can be **linked to a receivables client** and then **added to their l
 - `InvoicePayment` — one receipt on that invoice: amount, date, optional note. The paid total is the sum of these receipts. A later payment is another row on the same invoice, not a new invoice
 
 ## Changelog
+
+- 2026-11-30 — GitHub had switched off the nightly database backup after 60 days without a commit. It is back on, and it now keeps itself switched on.
 
 - 2026-09-30 — Long PDFs (due statement, invoice, outstanding summary) repeat the Cubity letterhead at the top of every page, not only the first.
 

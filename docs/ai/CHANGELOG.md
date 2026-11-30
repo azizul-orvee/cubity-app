@@ -2,6 +2,16 @@
 
 Engineering history, newest first. Every AI tool and human adds an entry here after each change. The plain-language, user-facing product log lives at the bottom of `docs/APP.md` and is kept in step with this one.
 
+## 2026-11-30 — Backup workflow keeps itself enabled
+**Type:** config
+**Tool:** Claude Code
+**What changed:**
+- GitHub disabled `Database backup` (`disabled_inactivity`: 60 days without a commit). Re-enabled with `gh workflow enable db-backup.yml`; last successful run was 2026-11-30 02:28 UTC
+- `.github/workflows/db-backup.yml`: new `keepalive` job (`permissions: actions: write`) that calls `PUT repos/{repo}/actions/workflows/db-backup.yml/enable` with `github.token` on every run. Separate job so a failed backup doesn't skip it
+- Docs: `docs/APP.md` (Daily backup section, changelog), `docs/ai/STATUS.md`
+**Why:** The repo can go months without code changes, and the backup silently stopped once already.
+**Notes / gotchas:** The keepalive only takes effect after this file is committed and pushed to `main`. Changed with the user's OK (the workflow file is on the "ask first" list).
+
 ## 2026-09-30 — Letterhead on every PDF page
 **Type:** style
 **Tool:** Claude Code

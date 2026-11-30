@@ -1,9 +1,10 @@
-# Status — last updated 2026-09-30
+# Status — last updated 2026-11-30
 
 ## Current state
 Both products are live and in daily use at https://cubity-app.vercel.app: **Receivables** (dashboard, clients, dues, payments, promises, voiding, discounts, PDFs) and **Invoice maker** (invoices, receipts, discounts, shared service catalog, PDF, and a bridge that puts a bill on a client's ledger). The working tree was clean on `main` at `11fc881` when these docs were written.
 
 ## ✅ Recently done
+- Backup workflow re-enabled after GitHub's 60-day inactivity shutoff; new `keepalive` job in `db-backup.yml` keeps it on (2026-11-30, uncommitted, needs a push to take effect)
 - Every PDF page repeats the letterhead (2026-09-30, uncommitted)
 - Invoice PDF amount-due box shows only receipt dates + bold Paid (2026-09-30, uncommitted)
 - `npm run db:seed` (`scripts/seed.mjs`) fills `cubity_dev` with fake data (2026-09-28, uncommitted)
