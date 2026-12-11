@@ -136,6 +136,7 @@ Opening Clients (or a client account) from Home shows the **Cubity seal** only w
 - **Page 2 and beyond:** when a due statement, invoice, or outstanding summary runs past one page, every new page starts with the same letterhead (logo, company name, document title, and date/ID line).
 - **Invoice PDF**: same letterhead, teal table, amount-due panel, bKash and bank cards, and office footer as the due statement. The amount-due box shows only the amount due, each receipt with its date, and the paid total in bold. Under the particulars, the total amount is shown in bold, then paid and total due, beside a Cubity stamp: green Paid, purple Partial payment, or red Unpaid. File name is `Invoice-{ID}-Paid.pdf`, `Invoice-{ID}-Unpaid.pdf`, or `Invoice-{ID}-PartialPaid.pdf`.
 - Both downloads ask for confirmation first (Not now / Download). Same dialog on the website and in the Android app.
+- **Text the PDF font cannot print.** The PDFs use a Latin-only font. Invisible characters that come along when text is pasted (from WhatsApp, for example) are dropped, tabs and line breaks become a space, and `৳` prints as `Tk`. Bangla letters and emoji print as `?` for now, so names and service lines should be typed in English. A due statement's file name uses only the English letters and digits of the client's name.
 
 ### Extra (beyond the original request)
 
@@ -286,6 +287,8 @@ An invoice can be **linked to a receivables client** and then **added to their l
 - `InvoicePayment` — one receipt on that invoice: amount, date, optional note. The paid total is the sum of these receipts. A later payment is another row on the same invoice, not a new invoice
 
 ## Changelog
+
+- 2026-12-11 — A PDF no longer fails to download when a name, service line, or note contains a character the PDF font cannot print. One invoice would not download because a service line pasted from a chat app began with an invisible character. Such characters are now dropped; Bangla letters and emoji print as `?`.
 
 - 2026-11-30 — GitHub had switched off the nightly database backup after 60 days without a commit. It is back on, and it now keeps itself switched on.
 

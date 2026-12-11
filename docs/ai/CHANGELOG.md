@@ -2,6 +2,16 @@
 
 Engineering history, newest first. Every AI tool and human adds an entry here after each change. The plain-language, user-facing product log lives at the bottom of `docs/APP.md` and is kept in step with this one.
 
+## 2026-12-11 — PDFs survive text the font cannot encode
+**Type:** fix
+**Tool:** Claude Code
+**What changed:**
+- `src/lib/pdf.ts`: new `printableText()` and `printable()`. Each builder (`buildClientStatementPdf`, `buildOutstandingSummaryPdf`, `buildInvoicePdf`) passes its incoming records through `printable()` right after embedding the fonts, so every string is cleaned once before any measuring or drawing. Cleaning: NFC, drop `\p{Cf}` (zero-width and direction marks, BOM), collapse whitespace/control characters to one space, map `‐‑‒−` to `-` and `৳` to `Tk`, and replace anything not in the font's own `getCharacterSet()` with `?`
+- `src/app/receivables/clients/[id]/statement/route.ts`: `clientPdfFilename` builds the slug from ASCII letters and digits only (accents are folded with NFKD first). It used to keep any `\p{L}`, and a non-Latin letter in a `Content-Disposition` header makes `new Response` throw
+- Docs: `docs/APP.md` (PDFs section, changelog), `docs/ai/STATUS.md`, `docs/ai/DECISIONS.md`, `CLAUDE.md` (PDFs section)
+**Why:** `/invoices/<id>/pdf` returned an empty 500 on production for one invoice. A service line pasted from a chat app began with U+200E (left-to-right mark). Helvetica is WinAnsi-only and pdf-lib throws `WinAnsi cannot encode` from `widthOfTextAtSize`, which took down the whole route. The same would have happened on the due statement and the outstanding summary for any such character, a line break, a tab, or Bangla text.
+**Notes / gotchas:** Not live until pushed. Production data was not touched; the stored line still has the invisible character, and it is harmless now. Bangla still cannot be printed (it shows as `?`); that needs an embedded Bangla font and text shaping, which pdf-lib does not do. Checked on the local dev server with invoice `zztestcharsinv` and client `zztestcharsclient` (+1 entry) in `cubity_dev` carrying U+200E, U+200B, Bangla, `৳`, an emoji, a tab, and line breaks: all three PDFs returned 200 and read correctly. Both rows were deleted afterwards (counts back to 8 invoices / 60 lines / 51 clients / 117 entries) and `.next/dev/cache/fetch-cache` was cleared.
+
 ## 2026-11-30 — Backup workflow keeps itself enabled
 **Type:** config
 **Tool:** Claude Code

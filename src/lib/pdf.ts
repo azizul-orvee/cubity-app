@@ -79,6 +79,41 @@ async function loadLogo(pdf: PDFDocument) {
   }
 }
 
+// Helvetica only knows the WinAnsi (Latin) character set, and pdf-lib throws on anything
+// outside it. One invisible mark pasted from WhatsApp in front of a service name was enough
+// to turn the whole download into a 500, so every string is cleaned before it is drawn.
+function printableText(text: string, encodable: Set<number>) {
+  const cleaned = text
+    .normalize("NFC")
+    // Invisible marks: zero-width characters, text-direction marks, byte-order marks.
+    .replace(/\p{Cf}/gu, "")
+    // Tabs, line breaks, and odd-width spaces all print as one ordinary space.
+    .replace(/[\s\p{Z}\p{Cc}]+/gu, " ")
+    .replace(/[‐-‒−]/g, "-")
+    .replace(/৳/g, "Tk");
+  return Array.from(cleaned, (character) =>
+    encodable.has(character.codePointAt(0) ?? 0) ? character : "?",
+  ).join("");
+}
+
+// Cleans every string inside a record handed to a PDF builder. Only plain objects and
+// arrays are walked, so dates and numbers come back untouched.
+function printable<T>(value: T, font: PDFFont): T {
+  const encodable = new Set(font.getCharacterSet());
+  const walk = (item: unknown): unknown => {
+    if (typeof item === "string") return printableText(item, encodable);
+    if (Array.isArray(item)) return item.map(walk);
+    if (item && typeof item === "object") {
+      const proto = Object.getPrototypeOf(item);
+      if (proto === Object.prototype || proto === null) {
+        return Object.fromEntries(Object.entries(item).map(([key, entry]) => [key, walk(entry)]));
+      }
+    }
+    return item;
+  };
+  return walk(value) as T;
+}
+
 function drawText(
   page: PDFPage,
   text: string,
@@ -481,12 +516,14 @@ function drawPaymentInstructions(
 }
 
 export async function buildClientStatementPdf(
-  client: ClientWithEntries,
-  payment: PaymentInstructions,
+  rawClient: ClientWithEntries,
+  rawPayment: PaymentInstructions,
 ) {
   const pdf = await PDFDocument.create();
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const client = printable(rawClient, regular);
+  const payment = printable(rawPayment, regular);
   const logo = await loadLogo(pdf);
   const bkashLogo = await loadPng(pdf, "bkash-mark.png");
   const nrbLogo = await loadPng(pdf, "nrb-mark.png");
@@ -772,10 +809,11 @@ export async function buildClientStatementPdf(
   return pdf.save();
 }
 
-export async function buildOutstandingSummaryPdf(clients: ClientWithEntries[]) {
+export async function buildOutstandingSummaryPdf(rawClients: ClientWithEntries[]) {
   const pdf = await PDFDocument.create();
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const clients = printable(rawClients, regular);
   const logo = await loadLogo(pdf);
   const withDues = clients
     .map((client) => ({ client, status: clientStatus(client) }))
@@ -871,10 +909,12 @@ async function drawPaymentSeal(pdf: PDFDocument, page: PDFPage, x: number, top: 
   return top - height;
 }
 
-export async function buildInvoicePdf(invoice: InvoicePdfData, payment: PaymentInstructions) {
+export async function buildInvoicePdf(rawInvoice: InvoicePdfData, rawPayment: PaymentInstructions) {
   const pdf = await PDFDocument.create();
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const invoice = printable(rawInvoice, regular);
+  const payment = printable(rawPayment, regular);
   const logo = await loadLogo(pdf);
   const bkashLogo = await loadPng(pdf, "bkash-mark.png");
   const nrbLogo = await loadPng(pdf, "nrb-mark.png");

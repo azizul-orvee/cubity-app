@@ -5,9 +5,12 @@ import { buildClientStatementPdf } from "@/lib/pdf";
 export const preferredRegion = "sin1";
 
 function clientPdfFilename(name: string) {
+  // ASCII only: a response header can't carry Bangla (or any non-Latin) letters, and
+  // trying to makes the whole download fail.
   const slug = name
-    .trim()
-    .split(/[^\p{L}\p{N}]+/u)
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .split(/[^A-Za-z0-9]+/)
     .filter(Boolean)
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
     .join("-");

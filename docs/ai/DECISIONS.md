@@ -2,6 +2,12 @@
 
 Why things are the way they are. Newest first. Reconstructed from git history and `docs/APP.md` on 2026-09-28. The product changelog in `docs/APP.md` has the user-facing side of each one.
 
+## 2026-12-11 — PDF text is cleaned at the builder's door, and unprintable letters become `?`
+**Context:** The PDFs use pdf-lib's built-in Helvetica, which only covers WinAnsi (Latin). pdf-lib throws on any other character, so one invisible mark pasted in front of a service name made an invoice impossible to download.
+**Decision:** Each builder in `src/lib/pdf.ts` runs its incoming records through `printable()` once, before anything is measured or drawn. Invisible format characters are dropped, whitespace is flattened, a few look-alikes are swapped (`৳` → `Tk`), and whatever the font still cannot encode prints as `?`.
+**Alternatives considered:** Cleaning inside `drawText` / `wrapText` was rejected because the direct `widthOfTextAtSize` and `page.drawText` calls scattered through the builders would each need the same care, and one missed call brings the 500 back. Stripping at save time was rejected because it would not repair rows already stored, and removing zero-width joiners would damage Bangla text on screen. Embedding a Bangla font was left out: pdf-lib does no complex-script shaping, so conjuncts would print wrong.
+**Consequences:** A new builder, or a new record passed into an existing one, must go through `printable()`. A `?` on a PDF means the text was typed in Bangla or contains an emoji.
+
 ## 2026-09-27 — Every route gets a `loading.tsx`; seal only after a delay
 **Context:** On a slow connection, tapping a link left the old screen up until the server answered, and a full-screen seal flashed on every tap.
 **Decision:** Every route has a `loading.tsx` (skeletons in `src/components/screen-skeletons.tsx`, the seal on four record screens). `RouteStamp` waits `SHOW_DELAY_MS` before showing, and the seal loops while the wait continues.

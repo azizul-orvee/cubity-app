@@ -135,7 +135,7 @@ The pattern in every form: `"use client"`, `useActionState` wrapping a `.bind(nu
 
 ## PDFs
 
-`src/lib/pdf.ts` (~1000 lines, pdf-lib, hand-positioned) builds three documents: `buildClientStatementPdf`, `buildOutstandingSummaryPdf`, `buildInvoicePdf`. They're served from `route.ts` handlers, and every one prints the shared Cubity letterhead, contact footer, and bKash/bank payment card. Filenames are meaningful: `Azizul-Hakim-due-statement.pdf`, `Invoice-CC420-2609-C01-PartialPaid.pdf`. Paid/partial/unpaid use the seal artwork in `public/seals/`. Reuse the existing `drawText` / `drawRight` / `wrapText` / `drawPayCard` helpers and the `TEAL`/`INK`/`MUTED` palette instead of introducing new drawing code.
+`src/lib/pdf.ts` (~1000 lines, pdf-lib, hand-positioned) builds three documents: `buildClientStatementPdf`, `buildOutstandingSummaryPdf`, `buildInvoicePdf`. They're served from `route.ts` handlers, and every one prints the shared Cubity letterhead, contact footer, and bKash/bank payment card. Filenames are meaningful: `Azizul-Hakim-due-statement.pdf`, `Invoice-CC420-2609-C01-PartialPaid.pdf`. Paid/partial/unpaid use the seal artwork in `public/seals/`. Reuse the existing `drawText` / `drawRight` / `wrapText` / `drawPayCard` helpers and the `TEAL`/`INK`/`MUTED` palette instead of introducing new drawing code. The font is Latin-only (WinAnsi) and pdf-lib **throws** on anything else, so each builder passes its incoming records through `printable()` before measuring or drawing: invisible pasted characters are dropped and Bangla or emoji print as `?`. Any new record handed to a builder must go through it too.
 
 ## UI conventions
 
